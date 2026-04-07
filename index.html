@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mesh — 90-Day Growth Tracker</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --bg-tertiary: #eeece8;
+    --text: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-tertiary: #9b9b9b;
+    --border: rgba(0,0,0,0.12);
+    --border-secondary: rgba(0,0,0,0.2);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue-bg: #E6F1FB; --blue-text: #0C447C; --blue-accent: #378ADD;
+    --green-bg: #EAF3DE; --green-text: #27500A; --green-accent: #639922;
+    --purple-bg: #EEEDFE; --purple-text: #3C3489; --purple-accent: #7F77DD;
+    --amber-bg: #FAEEDA; --amber-text: #633806; --amber-accent: #EF9F27;
+    --red-bg: #FCEBEB; --red-text: #791F1F; --red-accent: #E24B4A;
+    --gray-bg: #F1EFE8; --gray-text: #444441; --gray-border: #B4B2A9;
+    --coral-bg: #FAECE7; --coral-text: #712B13;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1c; --bg-secondary: #252525; --bg-tertiary: #2e2e2e;
+      --text: #f0f0f0; --text-secondary: #a0a0a0; --text-tertiary: #707070;
+      --border: rgba(255,255,255,0.1); --border-secondary: rgba(255,255,255,0.18);
+      --blue-bg: #0c2a47; --blue-text: #85B7EB;
+      --green-bg: #1a2e0a; --green-text: #97C459;
+      --purple-bg: #1e1a40; --purple-text: #AFA9EC;
+      --amber-bg: #2e1f05; --amber-text: #FAC775;
+      --red-bg: #2e0f0f; --red-text: #F09595;
+      --gray-bg: #2a2a28; --gray-text: #B4B2A9;
+      --coral-bg: #2e1208; --coral-text: #F0997B;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-tertiary); color: var(--text); min-height: 100vh; }
+
+  .shell { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  .brand { font-size: 18px; font-weight: 600; color: var(--text); }
+  .brand span { font-weight: 400; color: var(--text-secondary); font-size: 14px; margin-left: 8px; }
+  .global-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-pill { font-size: 12px; padding: 4px 12px; border-radius: 99px; border: 0.5px solid var(--border-secondary); color: var(--text-secondary); background: var(--bg); }
+  .stat-pill b { color: var(--text); font-weight: 600; }
+
+  /* Progress cards */
+  .prog-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 20px; }
+  .prog-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px; }
+  .prog-month-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
+  .prog-pct { font-size: 24px; font-weight: 600; }
+  .prog-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+  .prog-bar-wrap { height: 4px; background: var(--bg-secondary); border-radius: 2px; margin-top: 8px; }
+  .prog-bar-fill { height: 4px; border-radius: 2px; transition: width .4s; }
+
+  /* Month tabs */
+  .month-tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+  .mtab { font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: 99px; border: 0.5px solid var(--border-secondary); cursor: pointer; color: var(--text-secondary); background: var(--bg); transition: all .15s; }
+  .mtab:hover { background: var(--bg-secondary); }
+  .mtab.active { background: var(--text); color: var(--bg); border-color: transparent; }
+
+  /* Month view */
+  .month-view { display: none; }
+  .month-view.active { display: block; }
+
+  /* Week block */
+  .week-block { margin-bottom: 16px; }
+  .week-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer; user-select: none; padding: 2px 0; }
+  .week-head:hover .wk-title { color: var(--blue-accent); }
+  .wk-chevron { font-size: 9px; color: var(--text-tertiary); transition: transform .2s; display: inline-block; flex-shrink: 0; }
+  .wk-chevron.open { transform: rotate(90deg); }
+  .wk-num { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 99px; letter-spacing: .05em; flex-shrink: 0; }
+  .wk-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .wk-prog { font-size: 11px; color: var(--text-tertiary); margin-left: auto; flex-shrink: 0; }
+  .wk-bar-wrap { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 8px; }
+  .wk-bar { height: 3px; border-radius: 2px; transition: width .3s; }
+
+  /* Tasks */
+  .tasks-wrap { display: flex; flex-direction: column; gap: 5px; }
+  .task-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+  .task-card.p1 { border-left: 2.5px solid var(--blue-accent); }
+  .task-card.p2 { border-left: 2.5px solid var(--green-accent); }
+  .task-card.p3 { border-left: 2.5px solid var(--gray-border); opacity: .6; }
+  .task-main { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; cursor: pointer; }
+  .task-main:hover { background: var(--bg-secondary); }
+
+  .task-check { width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid var(--border-secondary); flex-shrink: 0; margin-top: 1px; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; }
+  .task-check.st-done { background: #378ADD; border-color: #378ADD; }
+  .task-check.st-done::after { content:''; width:8px; height:5px; border-left:1.5px solid #fff; border-bottom:1.5px solid #fff; transform:rotate(-45deg) translate(1px,-1px); display:block; }
+  .task-check.st-inprog { background: var(--amber-bg); border-color: var(--amber-accent); }
+  .task-check.st-inprog::after { content:''; width:7px; height:2px; background:var(--amber-accent); display:block; border-radius:1px; }
+  .task-check.st-blocked { background: var(--red-bg); border-color: var(--red-accent); }
+  .task-check.st-blocked::after { content:'✕'; font-size:9px; color:var(--red-accent); line-height:1; }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+  .task-text { font-size: 12.5px; color: var(--text); line-height: 1.45; }
+  .task-text.done-text { text-decoration: line-through; color: var(--text-tertiary); }
+  .tag { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; white-space: nowrap; flex-shrink: 0; margin-top: 1px; }
+  .tag-plan { background:var(--blue-bg); color:var(--blue-text); }
+  .tag-sales { background:var(--green-bg); color:var(--green-text); }
+  .tag-demo { background:var(--purple-bg); color:var(--purple-text); }
+  .tag-content { background:var(--amber-bg); color:var(--amber-text); }
+  .tag-data { background:var(--coral-bg); color:var(--coral-text); }
+  .tag-ceo { background:var(--red-bg); color:var(--red-text); }
+  .tag-ds { background:var(--blue-bg); color:var(--blue-text); }
+  .tag-bm { background:var(--green-bg); color:var(--green-text); }
+  .tag-cam { background:var(--amber-bg); color:var(--amber-text); }
+  .tag-iot { background:var(--purple-bg); color:var(--purple-text); }
+  .tag-all { background:var(--gray-bg); color:var(--gray-text); }
+
+  .task-time { font-size: 10px; color: var(--text-tertiary); flex-shrink: 0; padding-left: 6px; margin-top: 2px; }
+  .task-expand-icon { font-size: 9px; color: var(--text-tertiary); flex-shrink: 0; transition: transform .2s; margin-left: 2px; margin-top: 3px; }
+  .task-expand-icon.open { transform: rotate(90deg); }
+
+  /* Task detail panel */
+  .task-detail { display: none; border-top: 0.5px solid var(--border); padding: 12px; }
+  .task-detail.open { display: block; }
+  .why-box { font-size: 12px; color: var(--text-secondary); line-height: 1.55; padding: 8px 10px; background: var(--bg-secondary); border-radius: var(--radius-md); margin-bottom: 10px; }
+
+  .section-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .status-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sbtn { font-size: 11px; padding: 4px 12px; border-radius: 99px; border: 0.5px solid var(--border-secondary); cursor: pointer; background: transparent; color: var(--text-secondary); transition: all .15s; }
+  .sbtn:hover { background: var(--bg-secondary); }
+  .sbtn.active-todo { background: var(--gray-bg); color: var(--gray-text); border-color: var(--gray-border); font-weight: 600; }
+  .sbtn.active-inprog { background: var(--amber-bg); color: var(--amber-text); border-color: var(--amber-accent); font-weight: 600; }
+  .sbtn.active-done { background: var(--green-bg); color: var(--green-text); border-color: var(--green-accent); font-weight: 600; }
+  .sbtn.active-blocked { background: var(--red-bg); color: var(--red-text); border-color: var(--red-accent); font-weight: 600; }
+
+  .del-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .del-input { font-size: 12px; flex: 1; padding: 6px 10px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text); outline: none; }
+  .del-input:focus { border-color: var(--blue-accent); }
+  .del-add-btn { font-size: 11px; padding: 6px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-secondary); cursor: pointer; background: transparent; color: var(--text-secondary); white-space: nowrap; }
+  .del-add-btn:hover { background: var(--bg-secondary); }
+  .del-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .del-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .del-link { color: var(--blue-accent); text-decoration: none; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .del-link:hover { text-decoration: underline; }
+  .del-remove { font-size: 10px; color: var(--text-tertiary); cursor: pointer; padding: 1px 5px; border-radius: 3px; border: none; background: transparent; }
+  .del-remove:hover { background: var(--red-bg); color: var(--red-accent); }
+
+  .note-area { font-size: 12px; width: 100%; padding: 8px 10px; border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text); resize: vertical; min-height: 52px; outline: none; font-family: inherit; line-height: 1.5; }
+  .note-area:focus { border-color: var(--blue-accent); }
+
+  /* Footer note */
+  .footer-note { text-align: center; font-size: 11px; color: var(--text-tertiary); margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <div class="brand">Mesh <span>90-Day Growth Tracker</span></div>
+    <div class="global-stats" id="global-stats"></div>
+  </div>
+
+  <div class="prog-grid" id="prog-grid"></div>
+
+  <div class="month-tabs">
+    <button class="mtab active" onclick="switchMonth('m1',this)">Tháng 1 — Foundation</button>
+    <button class="mtab" onclick="switchMonth('m2',this)">Tháng 2 — Demo</button>
+    <button class="mtab" onclick="switchMonth('m3',this)">Tháng 3 — Execution</button>
+  </div>
+
+  <div id="m1" class="month-view active"></div>
+  <div id="m2" class="month-view"></div>
+  <div id="m3" class="month-view"></div>
+
+  <div class="footer-note">Data lưu trong localStorage của trình duyệt này · Mesh Smart Workplace 2025</div>
+</div>
+
+<script>
+const PLAN = {
+  m1:{label:"Tháng 1 — Foundation",color:"#378ADD",weeks:[
+    {id:"w1",label:"Tuần 1",title:"Dùng thử & hiểu sản phẩm",wkBg:"#E6F1FB",wkFg:"#0C447C",tasks:[
+      {id:"t101",p:1,tag:"ds",   text:"Demo Digital Signage: upload → publish → display thực tế",                               why:"Phải tự tay dùng mới viết được messaging có hồn",                         time:"2h"},
+      {id:"t102",p:1,tag:"bm",   text:"Demo Background Music: tạo playlist → lên lịch → nghe thực tế",                         why:"Sản phẩm dễ demo nhất, dùng để warm-up trước",                           time:"1h"},
+      {id:"t103",p:1,tag:"cam",  text:"Demo Camera AI: xem dashboard analytics, hiểu AI models đang chạy",                     why:"Sản phẩm phức tạp nhất — cần thời gian hiểu sớm",                        time:"2h"},
+      {id:"t104",p:1,tag:"iot",  text:"Demo IoT: setup 1 rule đơn giản, hiểu device types hỗ trợ",                             why:"Hiểu logic trigger-action — nền tảng để pitch automation ROI",           time:"2h"},
+      {id:"t105",p:2,tag:"all",  text:"Vẽ sơ đồ kiến trúc đơn giản cho từng sản phẩm (tự vẽ tay)",                            why:"Giúp nhớ lâu hơn đọc tài liệu",                                         time:"2h"},
+    ]},
+    {id:"w2",label:"Tuần 2",title:"Khách hàng & use case",wkBg:"#E6F1FB",wkFg:"#0C447C",tasks:[
+      {id:"t201",p:1,tag:"all",  text:"Interview 2–3 khách hàng đang dùng (30 phút mỗi người)",                                 why:"1 buổi interview = 10 bài blog về use case. Không gì thay thế được",     time:"2.5h"},
+      {id:"t202",p:1,tag:"all",  text:"Map use case theo từng vertical: F&B, Retail, Office cho cả 4 sản phẩm",                why:"Đây là input trực tiếp cho demo plan tháng 2",                           time:"2h"},
+      {id:"t203",p:1,tag:"cam",  text:"Xác định objection privacy/PDPA — chuẩn bị câu trả lời mẫu",                           why:"Camera AI sẽ bị hỏi câu này đầu tiên trong mọi demo",                    time:"1h"},
+      {id:"t204",p:2,tag:"iot",  text:"Xác định buyer persona: IT Manager vs. Facility Manager vs. C-level",                   why:"IoT có buyer phức tạp nhất — biết sớm để pitch đúng người",              time:"1h"},
+    ]},
+    {id:"w3",label:"Tuần 3",title:"Competitor snapshot & positioning thô",wkBg:"#E6F1FB",wkFg:"#0C447C",tasks:[
+      {id:"t301",p:1,tag:"ds",   text:"Research nhanh 2 đối thủ DS (ScreenCloud/Yodeck), note pricing & key message",          why:"DS dễ so sánh nhất — làm trước để có template",                         time:"1.5h"},
+      {id:"t302",p:1,tag:"bm",   text:"Draft messaging 'Mesh vs. Spotify Business' — tại sao cần licensed music",              why:"Đây là objection số 1 của khách hàng Music",                             time:"1h"},
+      {id:"t303",p:1,tag:"all",  text:"Viết positioning statement thô cho từng sản phẩm (1 câu mỗi sản phẩm)",                why:"Input trực tiếp để build demo script tháng 2",                           time:"1.5h"},
+      {id:"t304",p:2,tag:"cam",  text:"Research nhanh 1 đối thủ Camera AI (Verkada hoặc DeepVision)",                         why:"Cần biết benchmark pricing model trước khi pitch",                       time:"1h"},
+    ]},
+    {id:"w4",label:"Tuần 4",title:"Consolidate → build demo plan",wkBg:"#E6F1FB",wkFg:"#0C447C",tasks:[
+      {id:"t401",p:1,tag:"all",  text:"Viết 4 product brief 1-page (dùng template, điền từ notes 3 tuần trước)",              why:"Sales cần ngay khi demo — deliverable quan trọng nhất tháng 1",          time:"4h"},
+      {id:"t402",p:1,tag:"all",  text:"Map Product × ICP matrix: sản phẩm nào → vertical nào → buyer nào",                   why:"Quyết định demo script sẽ pitch theo góc nào",                           time:"1.5h"},
+      {id:"t403",p:1,tag:"plan", text:"Draft demo plan tháng 2: format, audience, flow, KPI đo lường",                        why:"Output cuối tháng 1 — review với team trước khi execute",                time:"2h"},
+      {id:"t404",p:2,tag:"all",  text:"Draft bundle narrative: khi nào bán combo DS+Music? Camera+IoT?",                      why:"Tăng deal size — nên có trước demo nếu kịp",                             time:"1h"},
+    ]},
+  ]},
+  m2:{label:"Tháng 2 — Demo",color:"#7F77DD",weeks:[
+    {id:"w5",label:"Tuần 5",title:"Build demo narrative",wkBg:"#EEEDFE",wkFg:"#3C3489",tasks:[
+      {id:"t501",p:1,tag:"plan", text:"Xác định 1 'hero story' cho từng sản phẩm — problem → solution → proof",               why:"CEO và Sales cần nghe story, không phải feature list",                    time:"2h"},
+      {id:"t502",p:1,tag:"plan", text:"Chọn vertical focus cho buổi demo: F&B, Retail hay Office?",                           why:"Demo theo vertical cụ thể thuyết phục hơn demo generic",                 time:"30m"},
+      {id:"t503",p:1,tag:"sales",text:"Brief Sales trước: hỏi top 3 objection họ hay gặp ngoài thị trường",                   why:"Đưa objection thật vào demo — Sales sẽ thấy được giải quyết, tăng buy-in",time:"1h"},
+      {id:"t504",p:1,tag:"plan", text:"Phác thảo demo flow: agenda, thứ tự 4 sản phẩm, thời lượng mỗi phần",                 why:"Quyết định rõ trước khi làm slide để không phải làm lại",                time:"1h"},
+    ]},
+    {id:"w6",label:"Tuần 6",title:"Build deck & materials",wkBg:"#EEEDFE",wkFg:"#3C3489",tasks:[
+      {id:"t601",p:1,tag:"plan", text:"Build demo deck: context → 4 sản phẩm → positioning → roadmap đề xuất",               why:"Deck này là tài liệu CEO dùng để approve direction tháng 3",             time:"4h"},
+      {id:"t602",p:1,tag:"sales",text:"Hoàn thiện 4 product brief 1-page — Sales dùng ngay sau buổi demo",                    why:"Brief phải có: tagline, ICP, use case, top 3 objection + trả lời",       time:"3h"},
+      {id:"t603",p:1,tag:"plan", text:"Làm live demo script: bấm gì, nói gì, thứ tự màn hình — test trước 1 lần",            why:"Demo live mà không có script dễ mất flow khi bị hỏi",                    time:"2h"},
+      {id:"t604",p:2,tag:"content",text:"Chuẩn bị 1 slide 'market opportunity' để thuyết phục CEO về độ lớn thị trường",     why:"CEO sẽ hỏi: thị trường này có đáng đầu tư không?",                       time:"1.5h"},
+    ]},
+    {id:"w7",label:"Tuần 7",title:"Rehearsal & dry run",wkBg:"#EEEDFE",wkFg:"#3C3489",tasks:[
+      {id:"t701",p:1,tag:"demo", text:"Dry run lần 1 — một mình, bấm giờ từng section, ghi lại chỗ vấp",                     why:"Lần đầu luôn lòi ra 3–5 vấn đề cần fix",                                time:"1.5h"},
+      {id:"t702",p:1,tag:"sales",text:"Dry run lần 2 với 1 người Sales — họ đóng vai CEO hỏi khó",                            why:"Sales biết CEO hay hỏi gì — dùng họ để stress-test deck",                time:"1.5h"},
+      {id:"t703",p:1,tag:"plan", text:"Fix deck, brief, script dựa trên feedback dry run",                                    why:"Không fix trước thì fix trong phòng họp với CEO",                        time:"2h"},
+      {id:"t704",p:1,tag:"plan", text:"Chuẩn bị Q&A list: 10 câu hỏi khó nhất + câu trả lời mẫu",                           why:"CEO và Sales sẽ hỏi — biết trước tốt hơn ứng xử tại chỗ",               time:"1h"},
+    ]},
+    {id:"w8",label:"Tuần 8",title:"Demo day & capture output",wkBg:"#EEEDFE",wkFg:"#3C3489",tasks:[
+      {id:"t801",p:1,tag:"ceo",  text:"Chạy buổi demo chính thức với Sales + CEO",                                            why:"Milestone quan trọng nhất của 2 tháng — mọi thứ build toward đây",       time:"2h"},
+      {id:"t802",p:1,tag:"plan", text:"Ghi lại toàn bộ feedback, câu hỏi, objection trong buổi demo",                        why:"Raw input quan trọng nhất để build tháng 3",                             time:"30m"},
+      {id:"t803",p:1,tag:"sales",text:"Họp debrief với Sales ngay sau demo: họ cần gì để ra ngoài pitch?",                    why:"Sales enablement tháng 3 bắt đầu từ câu hỏi này",                       time:"45m"},
+      {id:"t804",p:1,tag:"plan", text:"Viết recap 1-page: decision đã approve, priority tháng 3, open items",                 why:"Tránh 'ai cũng nhớ khác nhau' sau buổi họp quan trọng",                  time:"1h"},
+    ]},
+  ]},
+  m3:{label:"Tháng 3 — Execution",color:"#639922",weeks:[
+    {id:"w9",label:"Tuần 9",title:"Sales enablement từ feedback demo",wkBg:"#EAF3DE",wkFg:"#3B6D11",tasks:[
+      {id:"t901",p:1,tag:"sales",text:"Update 4 product brief dựa trên feedback từ CEO + Sales trong demo",                    why:"Brief tháng 1 là draft — giờ mới có feedback thật để hoàn thiện",        time:"2h"},
+      {id:"t902",p:1,tag:"sales",text:"Viết objection library: top 5 objection mỗi sản phẩm + câu trả lời chuẩn",            why:"Sales hay bị bí khi bị hỏi — library này giúp họ answer nhất quán",      time:"3h"},
+      {id:"t903",p:1,tag:"sales",text:"Tạo demo kit cho Sales: flow demo 20 phút tự run được mà không cần Marketing",         why:"Mục tiêu: Sales tự demo được — bạn không thể đi theo từng deal",         time:"3h"},
+    ]},
+    {id:"w10",label:"Tuần 10",title:"Kích hoạt warm leads đầu tiên",wkBg:"#EAF3DE",wkFg:"#3B6D11",tasks:[
+      {id:"t1001",p:1,tag:"data",   text:"Export & clean toàn bộ database cũ — segment theo vertical + last touch",           why:"Warm leads dễ convert hơn cold 3–5x — đây là quick win rõ nhất",         time:"1.5h"},
+      {id:"t1002",p:1,tag:"content",text:"Viết email re-engagement cho từng segment (2–3 variants, personalized theo vertical)",why:"Generic email = 10% open rate. Vertical-specific = 25–35%",              time:"3h"},
+      {id:"t1003",p:1,tag:"sales",  text:"Phối hợp Sales: ai nhận lead nào, SLA reply, track vào Odoo",                      why:"Gửi email mà Sales không follow up thì bằng không",                      time:"1h"},
+      {id:"t1004",p:2,tag:"content",text:"Chạy LinkedIn outbound nhỏ: 10–15 connection/ngày, message theo ICP vertical",     why:"Bổ sung cold channel — so sánh conversion với warm",                     time:"1h/tuần"},
+    ]},
+    {id:"w11",label:"Tuần 11",title:"Content có intent — đầu tiên",wkBg:"#EAF3DE",wkFg:"#3B6D11",tasks:[
+      {id:"t1101",p:1,tag:"content",text:"Chọn 2 pain point lớn nhất từ interview — viết 1 bài blog dài mỗi pain point",     why:"Content từ interview thật sẽ rank tốt hơn và resonate hơn content generic",time:"4h"},
+      {id:"t1102",p:1,tag:"content",text:"Repurpose 2 bài blog thành 4 LinkedIn posts — 1 post mỗi sản phẩm",               why:"Một lần viết, nhiều lần dùng — quan trọng khi làm một mình",             time:"2h"},
+      {id:"t1103",p:2,tag:"content",text:"Bắt đầu outline 1 case study từ khách hàng đang dùng tốt nhất",                   why:"Case study = social proof mạnh nhất cho Sales — cần thời gian sản xuất", time:"1.5h"},
+    ]},
+    {id:"w12",label:"Tuần 12",title:"Đo lường & đề xuất Q2",wkBg:"#EAF3DE",wkFg:"#3B6D11",tasks:[
+      {id:"t1201",p:1,tag:"data",text:"Compile metrics 90 ngày: leads, open rate, pipeline, content performance",             why:"Không có số thì không thuyết phục được CEO tăng resource",               time:"2h"},
+      {id:"t1202",p:1,tag:"plan",text:"Viết 'what worked / what didn't' từ 3 tháng — 1 trang A4",                            why:"Honest retrospective giúp CEO tin tưởng hơn báo cáo đẹp mà rỗng",       time:"1h"},
+      {id:"t1203",p:1,tag:"ceo", text:"Đề xuất Q2 priority dựa trên data: scale kênh nào, sản phẩm nào traction tốt nhất",   why:"Lúc bạn từ 'người execute' chuyển thành 'người define strategy'",        time:"2h"},
+      {id:"t1204",p:1,tag:"ceo", text:"Present báo cáo 90 ngày + Q2 proposal cho CEO",                                       why:"Kết thúc 90 ngày bằng buổi họp có số liệu — không phải cảm tính",        time:"1h"},
+    ]},
+  ]},
+};
+
+/* ── State ── */
+let STATE = {}, DELIVERABLES = {}, NOTES = {};
+const STORE_KEY = 'mesh90_v2';
+
+function loadState() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    STATE = d.STATE || {};
+    DELIVERABLES = d.DELIVERABLES || {};
+    NOTES = d.NOTES || {};
+  } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({STATE, DELIVERABLES, NOTES})); } catch(e) {}
+}
+function getStatus(id) { return STATE[id] || 'todo'; }
+
+/* ── Tag helpers ── */
+const TAG_CSS = {plan:'tag-plan',sales:'tag-sales',demo:'tag-demo',content:'tag-content',data:'tag-data',ceo:'tag-ceo',ds:'tag-ds',bm:'tag-bm',cam:'tag-cam',iot:'tag-iot',all:'tag-all'};
+const TAG_LBL = {plan:'Plan',sales:'Sales',demo:'Demo',content:'Content',data:'Data',ceo:'CEO',ds:'DS',bm:'Music',cam:'Camera',iot:'IoT',all:'All'};
+
+/* ── Render helpers ── */
+function allTasks() {
+  return Object.values(PLAN).flatMap(m => m.weeks.flatMap(w => w.tasks));
+}
+function monthTasks(mk) {
+  return PLAN[mk].weeks.flatMap(w => w.tasks);
+}
+
+function updateStats() {
+  const all = allTasks();
+  const done = all.filter(t => getStatus(t.id) === 'done').length;
+  const inprog = all.filter(t => getStatus(t.id) === 'inprog').length;
+  const pct = Math.round(done / all.length * 100);
+  document.getElementById('global-stats').innerHTML =
+    `<div class="stat-pill">Hoàn thành <b>${done}/${all.length}</b></div>` +
+    `<div class="stat-pill">Đang làm <b>${inprog}</b></div>` +
+    `<div class="stat-pill">Tiến độ <b>${pct}%</b></div>`;
+
+  Object.keys(PLAN).forEach(mk => {
+    const tasks = monthTasks(mk);
+    const mdone = tasks.filter(t => getStatus(t.id) === 'done').length;
+    const mpct = Math.round(mdone / tasks.length * 100);
+    const card = document.getElementById('prog-' + mk);
+    if (card) {
+      card.querySelector('.prog-pct').textContent = mpct + '%';
+      card.querySelector('.prog-sub').textContent = mdone + ' / ' + tasks.length + ' tasks done';
+      card.querySelector('.prog-bar-fill').style.width = mpct + '%';
+    }
+    PLAN[mk].weeks.forEach(w => {
+      const wdone = w.tasks.filter(t => getStatus(t.id) === 'done').length;
+      const wpct = Math.round(wdone / w.tasks.length * 100);
+      const prog = document.getElementById('wprog-' + w.id);
+      const bar = document.getElementById('wbar-' + w.id);
+      if (prog) prog.textContent = wdone + '/' + w.tasks.length;
+      if (bar) bar.style.width = wpct + '%';
+    });
+  });
+}
+
+function renderDels(taskId) {
+  const cont = document.getElementById('dellist-' + taskId);
+  if (!cont) return;
+  const dels = DELIVERABLES[taskId] || [];
+  cont.innerHTML = dels.map((d, i) =>
+    `<div class="del-item">
+      <a class="del-link" href="${escHtml(d.url)}" target="_blank" rel="noopener">${escHtml(d.label)}</a>
+      <button class="del-remove" onclick="removeDel('${taskId}',${i})">✕</button>
+    </div>`
+  ).join('');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Actions ── */
+function switchMonth(id, btn) {
+  document.querySelectorAll('.month-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.mtab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggleWeek(wid) {
+  const body = document.getElementById('wbody-' + wid);
+  const chev = document.getElementById('wchev-' + wid);
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'flex';
+  chev && chev.classList.toggle('open', !isOpen);
+}
+
+function toggleDetail(id) {
+  const det = document.getElementById('det-' + id);
+  const exp = document.getElementById('exp-' + id);
+  const isOpen = det.classList.toggle('open');
+  exp && exp.classList.toggle('open', isOpen);
+  if (isOpen) renderDels(id);
+}
+
+function cycleStatus(id) {
+  const order = ['todo','inprog','done'];
+  const next = order[(order.indexOf(getStatus(id)) + 1) % order.length];
+  applyStatus(id, next);
+}
+
+function setTaskStatus(id, s) { applyStatus(id, s); }
+
+function applyStatus(id, s) {
+  STATE[id] = s;
+  saveState();
+  // update checkbox
+  const chk = document.getElementById('chk-' + id);
+  if (chk) chk.className = 'task-check st-' + (s === 'todo' ? '' : s).replace('todo','');
+  if (chk) chk.className = 'task-check' + (s !== 'todo' ? ' st-' + s : '');
+  // update text strikethrough
+  const txt = document.getElementById('txt-' + id);
+  if (txt) txt.className = 'task-text' + (s === 'done' ? ' done-text' : '');
+  // update status buttons in detail
+  const det = document.getElementById('det-' + id);
+  if (det && det.classList.contains('open')) {
+    det.querySelectorAll('.sbtn').forEach(b => {
+      const bs = b.dataset.status;
+      b.className = 'sbtn' + (bs === s ? ' active-' + s : '');
+    });
+  }
+  updateStats();
+}
+
+function addDel(taskId) {
+  const inp = document.getElementById('delinp-' + taskId);
+  const url = (inp.value || '').trim();
+  if (!url) return;
+  if (!DELIVERABLES[taskId]) DELIVERABLES[taskId] = [];
+  const label = url.replace(/^https?:\/\//,'').split('/').slice(0,4).join('/');
+  DELIVERABLES[taskId].push({url, label});
+  inp.value = '';
+  saveState();
+  renderDels(taskId);
+}
+
+function removeDel(taskId, i) {
+  DELIVERABLES[taskId].splice(i, 1);
+  saveState();
+  renderDels(taskId);
+}
+
+function saveNote(id) {
+  const el = document.getElementById('note-' + id);
+  if (el) { NOTES[id] = el.value; saveState(); }
+}
+
+/* ── Build DOM ── */
+function buildTaskCard(t, mcolor) {
+  const s = getStatus(t.id);
+  const tagCss = TAG_CSS[t.tag] || 'tag-all';
+  const tagLbl = TAG_LBL[t.tag] || t.tag;
+  const card = document.createElement('div');
+  card.className = 'task-card p' + t.p;
+  card.id = 'card-' + t.id;
+  card.innerHTML = `
+    <div class="task-main" onclick="toggleDetail('${t.id}')">
+      <div class="task-check${s!=='todo'?' st-'+s:''}" id="chk-${t.id}" onclick="event.stopPropagation();cycleStatus('${t.id}')"></div>
+      <div class="task-body">
+        <div class="task-title-row">
+          <span class="task-text${s==='done'?' done-text':''}" id="txt-${t.id}">${escHtml(t.text)}</span>
+          <span class="tag ${tagCss}">${tagLbl}</span>
+        </div>
+      </div>
+      <span class="task-time">${t.time}</span>
+      <span class="task-expand-icon" id="exp-${t.id}">▶</span>
+    </div>
+    <div class="task-detail" id="det-${t.id}">
+      <div class="why-box">${escHtml(t.why)}</div>
+      <div class="section-label">Status</div>
+      <div class="status-row">
+        <button class="sbtn${s==='todo'?' active-todo':''}" data-status="todo"    onclick="setTaskStatus('${t.id}','todo')">Todo</button>
+        <button class="sbtn${s==='inprog'?' active-inprog':''}" data-status="inprog" onclick="setTaskStatus('${t.id}','inprog')">Đang làm</button>
+        <button class="sbtn${s==='done'?' active-done':''}" data-status="done"    onclick="setTaskStatus('${t.id}','done')">Done ✓</button>
+        <button class="sbtn${s==='blocked'?' active-blocked':''}" data-status="blocked" onclick="setTaskStatus('${t.id}','blocked')">Blocked</button>
+      </div>
+      <div class="section-label">Deliverables / Links</div>
+      <div class="del-row">
+        <input class="del-input" id="delinp-${t.id}" placeholder="Dán link Google Drive, Notion, Figma..." onkeydown="if(event.key==='Enter')addDel('${t.id}')"/>
+        <button class="del-add-btn" onclick="addDel('${t.id}')">+ Thêm</button>
+      </div>
+      <div class="del-list" id="dellist-${t.id}"></div>
+      <div class="section-label" style="margin-top:8px">Notes</div>
+      <textarea class="note-area" id="note-${t.id}" placeholder="Ghi chú, blockers, context..." onblur="saveNote('${t.id}')">${escHtml(NOTES[t.id]||'')}</textarea>
+    </div>
+  `;
+  return card;
+}
+
+function build() {
+  loadState();
+
+  // Progress grid
+  const progGrid = document.getElementById('prog-grid');
+  progGrid.innerHTML = '';
+  Object.entries(PLAN).forEach(([mk, m]) => {
+    const tasks = monthTasks(mk);
+    const done = tasks.filter(t => getStatus(t.id) === 'done').length;
+    const pct = Math.round(done / tasks.length * 100);
+    const card = document.createElement('div');
+    card.className = 'prog-card';
+    card.id = 'prog-' + mk;
+    card.innerHTML = `
+      <div class="prog-month-label">${m.label}</div>
+      <div class="prog-pct">${pct}%</div>
+      <div class="prog-sub">${done} / ${tasks.length} tasks done</div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" style="background:${m.color};width:${pct}%"></div></div>
+    `;
+    progGrid.appendChild(card);
+  });
+
+  // Month views
+  Object.entries(PLAN).forEach(([mk, m]) => {
+    const container = document.getElementById(mk);
+    container.innerHTML = '';
+    m.weeks.forEach(w => {
+      const wdone = w.tasks.filter(t => getStatus(t.id) === 'done').length;
+      const wpct = Math.round(wdone / w.tasks.length * 100);
+
+      const block = document.createElement('div');
+      block.className = 'week-block';
+
+      const head = document.createElement('div');
+      head.className = 'week-head';
+      head.innerHTML = `
+        <span class="wk-chevron open" id="wchev-${w.id}">▶</span>
+        <span class="wk-num" style="background:${w.wkBg};color:${w.wkFg}">${w.label}</span>
+        <span class="wk-title">${w.title}</span>
+        <span class="wk-prog" id="wprog-${w.id}">${wdone}/${w.tasks.length}</span>
+      `;
+      head.addEventListener('click', () => toggleWeek(w.id));
+
+      const barWrap = document.createElement('div');
+      barWrap.className = 'wk-bar-wrap';
+      barWrap.innerHTML = `<div class="wk-bar" id="wbar-${w.id}" style="background:${m.color};width:${wpct}%"></div>`;
+
+      const tasksWrap = document.createElement('div');
+      tasksWrap.className = 'tasks-wrap';
+      tasksWrap.id = 'wbody-' + w.id;
+      tasksWrap.style.display = 'flex';
+      w.tasks.forEach(t => tasksWrap.appendChild(buildTaskCard(t, m.color)));
+
+      block.appendChild(head);
+      block.appendChild(barWrap);
+      block.appendChild(tasksWrap);
+      container.appendChild(block);
+    });
+  });
+
+  updateStats();
+  // Re-render saved deliverables
+  Object.keys(DELIVERABLES).forEach(id => renderDels(id));
+}
+
+build();
+</script>
+</body>
+</html>
